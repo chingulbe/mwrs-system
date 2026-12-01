@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Portal | Mangao's Water Refilling Station</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=5">
+  <!-- Leaflet.js Interactive Map (OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body data-mwrs-role="customer">
+
+  <div class="portal-app" id="portalApp">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- Main Content Area -->
+    <div class="main">
+      <header class="topbar" id="topbar">
+        <div>
+          <h1 id="topbarTitle">Dashboard</h1>
+          <p id="topbarSub">Fresh water, right when you need it.</p>
+        </div>
+        <div class="top-right">
+          <!-- Notification Bell Component -->
+          <div class="bell-wrapper" id="notifWrapper_customer">
+            <button class="bell-btn" type="button" aria-label="Notifications" id="notifBellBtn_customer" title="Notifications">
+              <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"></path></svg>
+              <span class="notif-badge" id="notifBadge_customer">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown_customer">
+              <div class="notif-header">
+                <b>Notifications</b>
+                <button type="button" class="mark-all-read-btn" id="notifMarkAll_customer">Mark all as read</button>
+              </div>
+              <div class="notif-list" id="notifList_customer">
+                <div class="notif-empty">No notifications</div>
+              </div>
+            </div>
+          </div>
+          <div class="av" id="topbarAvatar">HS</div>
+        </div>
+      </header>
+      
+      <main class="content">
+
+        <!-- 1. DASHBOARD PAGE -->
+        <section class="page" id="page-dashboard">
+          <h2 class="hello" id="dHello">Hello</h2>
+          <p class="sub">Track your refills and place a new order anytime.</p>
+          
+          <div class="stats">
+            <div class="card stat">
+              <small>Active orders</small>
+              <b id="dActive">0</b>
+              <span>&nbsp;</span>
+            </div>
+            <div class="card stat">
+              <small>Completed orders</small>
+              <b id="dDone">0</b>
+              <span id="dDoneTotal">₱0 total</span>
+            </div>
+            <div class="card stat">
+              <small>Borrowed containers</small>
+              <b id="dBorrow">0</b>
+              <span>Return on your next order</span>
+              <button class="btn sm" id="requestContainerReturn" type="button" hidden>Request Container Return</button>
+            </div>
+          </div>
+
+          <h3 class="section-title">Active order tracker</h3>
+          <div class="card" id="dTracker"></div>
+
+          <div class="card addr-bar">
+            <div>
+              <small>Default delivery address</small>
+              <b id="dDefAddr"></b>
+            </div>
+            <a class="btn primary" href="#settings">Manage addresses</a>
+          </div>
+        </section>
+
+        <!-- 2. ORDER WATER PAGE -->
+        <section class="page" id="page-order">
+          <div class="order-grid">
+            <div class="stack">
+              <section class="card">
+                <div class="step-h"><span class="step-n">1</span><h3>Choose your water</h3></div>
+                <p class="hint">Select a container type and quantity.</p>
+                <div class="opts" id="oProducts"></div>
+                <div class="qty-row">
+                  Quantity
+                  <div class="qty">
+                    <button id="oMinus" type="button">−</button>
+                    <span id="oQty">1</span>
+                    <button id="oPlus" type="button">+</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="step-h"><span class="step-n">2</span><h3>Container option</h3></div>
+                <p class="hint">Choose how you would like to receive your water.</p>
+                <div class="opts one" id="oContainers"></div>
+              </section>
+
+              <section class="card">
+                <div class="step-h"><span class="step-n">3</span><h3>Delivery address</h3></div>
+                <p class="hint">Choose where we should deliver.</p>
+                <div class="opts one" id="oAddresses"></div>
+                <p style="margin-top:12px">
+                  <a href="#settings" style="color:#14739e;font-size:12px;font-weight:600">+ Add another address</a>
+                </p>
+              </section>
+
+              <section class="card" id="secPayment">
+                <div class="step-h"><span class="step-n">4</span><h3>Payment method</h3></div>
+                <div class="cod-banner" style="background:#eef8fc;border:1.5px solid #a4d2e7;border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;margin-top:8px">
+                  <span style="font-size:28px;flex-shrink:0">💵</span>
+                  <div>
+                    <b style="color:#0f4f6e;font-size:13.5px;display:block">Payment Method: Cash on Delivery (COD) upon receiving your water</b>
+                    <p style="color:#4a6d82;font-size:12px;margin:3px 0 0">Please prepare the exact cash payment upon water delivery. Payment will be collected by the delivery rider.</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <aside class="card summary">
+              <h3>Order summary</h3>
+              <div class="line" style="margin-top:14px">
+                <div><b id="oItem"></b><br><span id="oQtyLine"></span></div>
+                <b id="oPrice"></b>
+              </div>
+              <div class="line"><span id="oRefillLabel">Refill subtotal</span><b id="oSub">₱30.00</b></div>
+              <div class="line"><span>Delivery fee</span><b id="oDeliv">₱5.00</b></div>
+              <div class="line"><span>Payment</span><b id="oPayMethod">Cash on Delivery (COD)</b></div>
+              <div class="line total"><span>Total</span><b id="oTotal">₱35.00</b></div>
+              <button class="btn primary block" id="oPlace" type="button">Place COD order →</button>
+              <p class="empty" id="oPayHint" style="padding:10px 0 0;font-size:11px">Pay in cash when your order arrives.</p>
+              <p style="padding-top:12px;font-size:11px;text-align:center"><a href="#" data-open-terms>Terms &amp; Conditions</a></p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. ORDER HISTORY PAGE -->
+        <section class="page" id="page-history">
+          <section class="card">
+            <h3>Order history</h3>
+            <p class="hint">Rate completed deliveries after you receive your water.</p>
+            <div id="hList"></div>
+          </section>
+          <section class="card">
+            <h3>Borrowed Container &amp; Return History</h3>
+            <p class="hint">Your borrowed containers and return requests are saved to your account.</p>
+            <div id="containerHistoryList" aria-live="polite">
+              <div class="empty">Loading your container history…</div>
+            </div>
+          </section>
+        </section>
+
+        <!-- 4. SETTINGS / ADDRESSES PAGE -->
+        <section class="page" id="page-settings">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3>Delivery addresses</h3>
+                <p class="hint">Manage where your orders are delivered.</p>
+              </div>
+              <button class="btn" id="sAdd" type="button">+ Add address</button>
+            </div>
+            <div class="addr-list" id="sList"></div>
+          </section>
+
+          <dialog id="adDlg">
+            <form id="adForm" method="dialog">
+              <h3 id="adTitle" style="margin-bottom:16px">Add address</h3>
+              <div class="field">
+                <label for="adLabel">Label</label>
+                <input id="adLabel" placeholder="Home, Office..." required>
+              </div>
+              <div class="field">
+                <label for="adLine">Address</label>
+                <input id="adLine" placeholder="House no., street, city" required>
+              </div>
+
+              <!-- Pin Location on Map Section -->
+              <div class="map-picker-section" style="margin: 10px 0 16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn sm" id="adToggleMap" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#14739e;background:#edf6fb;border:1px solid #cce4f2;border-radius:7px;padding:6px 11px;cursor:pointer;">
+                    <span>📍 Pin location on map</span>
+                  </button>
+                  <button type="button" class="btn sm" id="adGpsBtn" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#2c5b78;background:#f3f7fa;border:1px solid #d4e3ed;border-radius:7px;padding:5px 9px;cursor:pointer;">
+                    <span>🎯 Use Current Location</span>
+                  </button>
+                </div>
+
+                <!-- Hidden inputs to store coordinates -->
+                <input type="hidden" id="adLat">
+                <input type="hidden" id="adLng">
+
+                <!-- Collapsible Map Container -->
+                <div id="adMapContainer" style="display:none;margin-top:8px;border-radius:10px;overflow:hidden;border:1.5px solid #cbe0ee;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+                  <div id="adMap" style="width:100%;height:220px;background:#e5edf2;position:relative;z-index:1;"></div>
+                  <div id="adMapStatus" style="font-size:11px;color:#4f6e82;padding:6px 10px;background:#f8fbfd;border-top:1px solid #e1eef6;display:flex;justify-content:space-between;align-items:center;">
+                    <span id="adMapStatusText">Drag the pin or click on map to pinpoint address</span>
+                    <span id="adCoordsText" style="font-family:monospace;font-size:10px;color:#859dae;"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="adPhone">Contact number</label>
+                <input id="adPhone" inputmode="tel" required>
+              </div>
+              <label class="check">
+                <input type="checkbox" id="adDef"> Make this my default address
+              </label>
+              <div class="row">
+                <button class="btn" type="button" id="adCancel">Cancel</button>
+                <button class="btn primary" type="submit">Save</button>
+              </div>
+            </form>
+          </dialog>
+        </section>
+
+        <!-- 5. MY PROFILE PAGE -->
+        <section class="page" id="page-profile">
+          <div class="profile-wrap">
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h3>My profile</h3>
+                  <p class="hint">Set up and update your photo and personal account information.</p>
+                </div>
+                <span class="pill blue">customer</span>
+              </div>
+              <div class="photo-box">
+                <div class="av" id="pAvatar"></div>
+                <div>
+                  <b style="color:var(--head)">Profile picture</b>
+                  <p class="hint" style="margin:3px 0 10px">Upload a clear square photo so station staff can identify you.</p>
+                  <label class="btn" style="height:28px;font-size:11px">
+                    Choose photo
+                    <input type="file" id="pPhoto" accept="image/*" hidden>
+                  </label>
+                </div>
+              </div>
+              <form id="pForm" class="form-grid">
+                <div class="field"><label for="pFName">Full name</label><input id="pFName" required></div>
+                <div class="field"><label for="pEmail">Email address</label><input id="pEmail" type="email" required></div>
+                <div class="field"><label for="pPhone">Contact number</label><input id="pPhone" inputmode="tel" required></div>
+                <div class="field"><label for="pAddr">Default delivery address</label><input id="pAddr"></div>
+                <div><button class="btn primary" type="submit" style="height:40px">Save profile changes</button></div>
+              </form>
+            </section>
+
+            <aside class="card side-card">
+              <div class="big-av" id="pBigAv"></div>
+              <b style="color:var(--head);font-size:15px" id="pName"></b>
+              <p class="hint" style="margin-bottom:10px">Customer account</p>
+              <span class="pill">Active</span>
+              <dl>
+                <dt>Member email</dt>
+                <dd id="pSideEmail"></dd>
+                <dt>Contact number</dt>
+                <dd id="pSidePhone"></dd>
+              </dl>
+            </aside>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <dialog id="stationClosedDialog" class="station-closed-dialog">
+      <form method="dialog">
+        <h3>Station Currently Closed</h3>
+        <p>Mangao's Water Refilling Station is currently closed for operations. Please check back once the station reopens to place your order.</p>
+        <div class="row"><button class="btn primary" type="submit">Okay, got it</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="containerReturnDlg">
+      <form id="containerReturnForm">
+        <h3>Request container return</h3>
+        <p class="hint">Tell the station how many borrowed gallons you are returning.</p>
+        <div class="field">
+          <label for="crQuantity">Quantity</label>
+          <input id="crQuantity" type="number" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="crMethod">Return method</label>
+          <select id="crMethod" required>
+            <option>Rider Pickup</option>
+            <option>Walk-in Drop-off at Station</option>
+          </select>
+        </div>
+        <div id="crAddressWrap">
+          <div class="field">
+            <label for="crSavedAddress">Saved address</label>
+            <select id="crSavedAddress"></select>
+          </div>
+          <div class="field">
+            <label for="crAddress">Pickup address</label>
+            <textarea id="crAddress" rows="2" maxlength="500" placeholder="Enter the address for rider pickup"></textarea>
+          </div>
+        </div>
+        <div class="field">
+          <label for="crNote">Optional note</label>
+          <textarea id="crNote" rows="2" maxlength="1000" placeholder="Preferred pickup time or instructions"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" id="crCancel">Cancel</button>
+          <button class="btn primary" type="submit" id="crSubmit">Send request</button>
+        </div>
+      </form>
+    </dialog>
+
+  </div>
+
+  <dialog id="reportDamageModal" class="damage-report-modal" aria-labelledby="damageReportTitle" aria-describedby="damageReportDescription">
+    <form id="damageReportForm">
+      <header class="damage-report-header">
+        <h2 id="damageReportTitle">Report Damaged Gallon</h2>
+      </header>
+      <div class="damage-report-body">
+        <p id="damageReportDescription" class="hint" style="margin-bottom:14px">Submit a damage report linked to this order.</p>
+        <div class="damage-report-field"><label for="damageReportOrderId">Order ID</label><input id="damageReportOrderId" readonly></div>
+        <div class="damage-report-field"><label for="damageReportCustomerName">Customer Name</label><input id="damageReportCustomerName" readonly></div>
+        <div class="damage-report-field"><label for="damageReportContainerType">Container Type</label><input id="damageReportContainerType" readonly></div>
+        <div class="damage-report-field"><label for="damageReportReason">Damage Reason</label>
+          <select id="damageReportReason" required>
+            <option>Cracked / Leaking Gallon</option>
+            <option>Damaged Cap / Broken Seal</option>
+            <option>Contaminated / Unsanitary Container</option>
+            <option>Damaged During Transit</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="damage-report-field"><label for="damageReportQuantity">Affected Quantity</label><input id="damageReportQuantity" type="number" min="1" max="1" value="1" step="1" required></div>
+        <div class="damage-report-field"><label for="damageReportNotes">Additional Notes <span style="font-weight:400">(optional)</span></label><textarea id="damageReportNotes" maxlength="1000"></textarea></div>
+        <p id="damageReportExistingDetails" class="damage-report-existing" hidden aria-live="polite"></p>
+      </div>
+      <div class="damage-report-footer">
+        <button class="btn" type="button" id="damageReportClose" data-close-damage-report>Cancel</button>
+        <button class="btn primary" type="submit" id="damageReportSubmit">Submit report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="termsModal" class="terms-dialog" aria-labelledby="termsTitle" aria-describedby="termsContent">
+    <div class="terms-dialog-shell">
+      <header class="terms-dialog-header">
+        <h2 id="termsTitle">Terms &amp; Conditions — Mangao's Water Refilling Station</h2>
+      </header>
+      <div class="terms-dialog-content" id="termsContent" tabindex="0" aria-label="Terms and conditions">
+        <section>
+          <h3>1. Service Scope &amp; Station Hours</h3>
+          <p>Orders are accepted only while the station status is <strong>Station Open</strong>. When the status is <strong>Station Closed</strong>, online ordering is disabled until operations resume. Walk-in services are also subject to station operating hours and availability.</p>
+        </section>
+        <section>
+          <h3>2. Container Options: Own vs. Borrowed</h3>
+          <ul>
+            <li>All containers—both customer-owned and station-borrowed—undergo standard station washing and sanitizing prior to refilling. However, customers using <strong>Own Container</strong> must ensure their gallons are free from cracks, leaks, or non-water/chemical contamination; the station reserves the right to decline physically damaged or severely contaminated containers.</li>
+            <li>Customers choosing a borrowed station container agree to return it in good condition using <strong>Request Container Return</strong>, by Rider Pickup or Walk-in Drop-off at the station, or pay the applicable replacement fee if it is lost or damaged.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>3. Pricing, Delivery Fees &amp; Payment</h3>
+          <p>Refill prices vary by container size and are shown before an order is submitted. Home delivery adds a standard <strong>₱5 fee per gallon or item</strong>. Walk-in POS home-delivery orders are paid in-store before rider dispatch. Online orders use the payment method shown in the order summary.</p>
+        </section>
+        <section>
+          <h3>4. Delivery &amp; Pickup Policy</h3>
+          <p>Customers must provide an accurate delivery address and an active 11-digit Philippine mobile number in the format <strong>09XXXXXXXXX</strong> so the assigned Rider can coordinate arrival. Customers are responsible for being available at the selected address or pickup location.</p>
+        </section>
+        <section>
+          <h3>5. Water Quality &amp; Hygiene Assurance</h3>
+          <p>Purified water undergoes multi-stage filtration. The station conducts monthly laboratory testing and records the results through the station administrator. Customers should use clean, food-safe containers when handling refilled water.</p>
+        </section>
+        <section>
+          <h3>6. Data Privacy (RA 10173)</h3>
+          <p>In accordance with the Data Privacy Act of 2012 (RA 10173), customer names, contact numbers, addresses, and order histories are collected and used solely for order fulfillment, Suki container tracking, and service notifications, and are handled by authorized station personnel for those purposes.</p>
+        </section>
+      </div>
+      <div class="terms-dialog-actions">
+        <button type="button" data-close-terms>I Understand / Close</button>
+        <button type="button" class="terms-accept" data-accept-terms hidden>Accept &amp; Agree</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="auth.js?v=24"></script>
+</body>
+</html>

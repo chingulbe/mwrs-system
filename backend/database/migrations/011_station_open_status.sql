@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS station_settings (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  is_open BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL
+);
+
+INSERT INTO station_settings (id, is_open)
+VALUES (1, TRUE)
+ON CONFLICT (id) DO NOTHING;

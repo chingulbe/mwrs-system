@@ -1,0 +1,13 @@
+{
+  "name": "Mangao's Water Refilling Station",
+  "short_name": "MWRS",
+  "display": "standalone",
+  "start_url": "/home.html",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

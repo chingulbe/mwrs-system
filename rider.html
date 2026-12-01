@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rider | Mangao's Water Refilling Station</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css?v=5" />
+</head>
+
+<body data-mwrs-role="rider">
+
+  <!-- ==========================================================================
+       RIDER PAGES  (#dashboard  #assigned  #history  #profile)
+       The pages are drawn into #rView by auth.js
+       ========================================================================== -->
+  <div class="rider-app" id="riderApp">
+
+    <aside class="sidebar" id="rSidebar"></aside>
+
+    <div class="main">
+      <header class="topbar" id="rTopbar">
+        <div>
+          <h1 id="rTopbarTitle">Dashboard</h1>
+          <p id="rTopbarSub">Manage today's assigned deliveries.</p>
+        </div>
+        <div class="top-right">
+          <!-- Notification Bell Component -->
+          <div class="bell-wrapper" id="notifWrapper_rider">
+            <button class="bell-btn" type="button" aria-label="Notifications" id="notifBellBtn_rider" title="Notifications">
+              <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"></path></svg>
+              <span class="notif-badge" id="notifBadge_rider">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown_rider">
+              <div class="notif-header">
+                <b>Notifications</b>
+                <button type="button" class="mark-all-read-btn" id="notifMarkAll_rider">Mark all as read</button>
+              </div>
+              <div class="notif-list" id="notifList_rider">
+                <div class="notif-empty">No notifications</div>
+              </div>
+            </div>
+          </div>
+          <div class="av" id="rTopbarAvatar" style="border-radius:50%;background:var(--blue)">CR</div>
+        </div>
+      </header>
+      <main class="content" id="rView"></main>
+    </div>
+
+    <dialog id="rDlg"></dialog>
+
+  </div>
+
+  <dialog id="reportDamageModal" class="damage-report-modal" aria-labelledby="damageReportTitle" aria-describedby="damageReportDescription">
+    <form id="damageReportForm">
+      <header class="damage-report-header">
+        <h2 id="damageReportTitle">Report Damaged Gallon</h2>
+      </header>
+      <div class="damage-report-body">
+        <p id="damageReportDescription" class="hint" style="margin-bottom:14px">Submit a damage report linked to this order.</p>
+        <div class="damage-report-field"><label for="damageReportOrderId">Order ID</label><input id="damageReportOrderId" readonly></div>
+        <div class="damage-report-field"><label for="damageReportCustomerName">Customer Name</label><input id="damageReportCustomerName" readonly></div>
+        <div class="damage-report-field"><label for="damageReportContainerType">Container Type</label><input id="damageReportContainerType" readonly></div>
+        <div class="damage-report-field"><label for="damageReportReason">Damage Reason</label>
+          <select id="damageReportReason" required>
+            <option>Cracked / Leaking Gallon</option>
+            <option>Damaged Cap / Broken Seal</option>
+            <option>Contaminated / Unsanitary Container</option>
+            <option>Damaged During Transit</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="damage-report-field"><label for="damageReportQuantity">Affected Quantity</label><input id="damageReportQuantity" type="number" min="1" max="1" value="1" step="1" required></div>
+        <div class="damage-report-field"><label for="damageReportNotes">Additional Notes <span style="font-weight:400">(optional)</span></label><textarea id="damageReportNotes" maxlength="1000"></textarea></div>
+        <p id="damageReportExistingDetails" class="damage-report-existing" hidden aria-live="polite"></p>
+      </div>
+      <div class="damage-report-footer">
+        <button class="btn" type="button" id="damageReportClose" data-close-damage-report>Cancel</button>
+        <button class="btn primary" type="submit" id="damageReportSubmit">Submit report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="auth.js?v=24"></script>
+</body>
+</html>

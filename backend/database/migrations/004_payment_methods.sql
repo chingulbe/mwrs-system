@@ -1,0 +1,3 @@
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'Cash on Delivery';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_ref TEXT;
+

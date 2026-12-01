@@ -36,19 +36,42 @@ export function getTransporter() {
   return transporter;
 }
 
+async function dispatchEmail(mailOptions, recipient) {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (resendApiKey) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: mailOptions.from,
+        to: [recipient],
+        subject: mailOptions.subject,
+        text: mailOptions.text,
+        html: mailOptions.html
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || `Resend request failed with status ${response.status}.`);
+    }
+    return { messageId: result.id };
+  }
+
+  const transport = getTransporter();
+  if (!transport) {
+    throw new ApiError(500, "Email is not configured. Set RESEND_API_KEY or configure SMTP_HOST, SMTP_USER, and SMTP_PASSWORD.");
+  }
+  return transport.sendMail(mailOptions);
+}
+
 export async function sendVerificationCode({ email, fullName, code }) {
   if (!email || typeof email !== "string") {
     throw new ApiError(400, "Recipient email address is required.");
   }
   const recipient = email.trim().toLowerCase();
-
-  const transport = getTransporter();
-  if (!transport) {
-    const errorMsg = "SMTP transporter is not configured. Please verify SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in backend/.env.";
-    console.error(`[Nodemailer Error] ${errorMsg}`);
-    console.info(`[Nodemailer Fallback Code for ${recipient}]: ${code}`);
-    throw new ApiError(500, errorMsg);
-  }
 
   // Sender address: uses process.env.MAIL_FROM or process.env.SMTP_USER dynamically
   const fromAddress = process.env.MAIL_FROM || (process.env.SMTP_USER ? `"Mangao's Water Refilling Station" <${process.env.SMTP_USER}>` : config.mail.from);
@@ -79,12 +102,12 @@ export async function sendVerificationCode({ email, fullName, code }) {
   };
 
   try {
-    console.info(`[Nodemailer] Dispatching verification OTP ${code} -> TO: ${recipient} | FROM: ${fromAddress}`);
-    const info = await transport.sendMail(mailOptions);
-    console.info(`[Nodemailer Success] Verification email successfully sent to ${recipient}. MessageId: ${info.messageId}`);
+    console.info(`[Email] Dispatching verification email -> TO: ${recipient} | FROM: ${fromAddress}`);
+    const info = await dispatchEmail(mailOptions, recipient);
+    console.info(`[Email Success] Verification email successfully sent to ${recipient}. MessageId: ${info.messageId}`);
     return info;
   } catch (error) {
-    console.error(`[Nodemailer Error] Exact error while sending verification email to ${recipient}:`, error);
+    console.error(`[Email Error] Exact error while sending verification email to ${recipient}:`, error);
     throw new ApiError(500, `Failed to send verification email to ${recipient}: ${error.message}`);
   }
 }
@@ -94,14 +117,6 @@ export async function sendPasswordResetCode({ email, fullName, code }) {
     throw new ApiError(400, "Recipient email address is required.");
   }
   const recipient = email.trim().toLowerCase();
-
-  const transport = getTransporter();
-  if (!transport) {
-    const errorMsg = "SMTP transporter is not configured. Please verify SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in backend/.env.";
-    console.error(`[Nodemailer Error] ${errorMsg}`);
-    console.info(`[Nodemailer Fallback Reset Code for ${recipient}]: ${code}`);
-    throw new ApiError(500, errorMsg);
-  }
 
   // Sender address: uses process.env.MAIL_FROM or process.env.SMTP_USER dynamically
   const fromAddress = process.env.MAIL_FROM || (process.env.SMTP_USER ? `"Mangao's Water Refilling Station" <${process.env.SMTP_USER}>` : config.mail.from);
@@ -130,12 +145,12 @@ export async function sendPasswordResetCode({ email, fullName, code }) {
   };
 
   try {
-    console.info(`[Nodemailer] Dispatching password reset OTP ${code} -> TO: ${recipient} | FROM: ${fromAddress}`);
-    const info = await transport.sendMail(mailOptions);
-    console.info(`[Nodemailer Success] Password reset email successfully sent to ${recipient}. MessageId: ${info.messageId}`);
+    console.info(`[Email] Dispatching password reset email -> TO: ${recipient} | FROM: ${fromAddress}`);
+    const info = await dispatchEmail(mailOptions, recipient);
+    console.info(`[Email Success] Password reset email successfully sent to ${recipient}. MessageId: ${info.messageId}`);
     return info;
   } catch (error) {
-    console.error(`[Nodemailer Error] Exact error while sending password reset email to ${recipient}:`, error);
+    console.error(`[Email Error] Exact error while sending password reset email to ${recipient}:`, error);
     throw new ApiError(500, `Failed to send password reset email to ${recipient}: ${error.message}`);
   }
 }

@@ -67,6 +67,41 @@ async function dispatchEmail(mailOptions, recipient) {
   return transport.sendMail(mailOptions);
 }
 
+async function dispatchVerificationWithMailjet({ toEmail, subject, html }) {
+  const senderEmail = process.env.MAILJET_SENDER_EMAIL;
+  if (!senderEmail) {
+    throw new ApiError(500, "MAILJET_SENDER_EMAIL is required when Mailjet credentials are configured.");
+  }
+
+  const credentials = Buffer.from(
+    `${process.env.MAILJET_API_KEY}:${process.env.MAILJET_SECRET_KEY}`
+  ).toString("base64");
+  const response = await fetch("https://api.mailjet.com/v3.1/send", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      Messages: [{
+        From: {
+          Email: senderEmail,
+          Name: "Mangao's Water Refilling Station"
+        },
+        To: [{ Email: toEmail }],
+        Subject: subject,
+        HTMLPart: html
+      }]
+    })
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const message = result.Messages?.[0]?.Errors?.[0]?.ErrorMessage;
+    throw new Error(message || `Mailjet request failed with status ${response.status}.`);
+  }
+  return { messageId: result.Messages?.[0]?.To?.[0]?.MessageID };
+}
+
 export async function sendVerificationCode({ email, fullName, code }) {
   if (!email || typeof email !== "string") {
     throw new ApiError(400, "Recipient email address is required.");
@@ -102,8 +137,16 @@ export async function sendVerificationCode({ email, fullName, code }) {
   };
 
   try {
-    console.info(`[Email] Dispatching verification email -> TO: ${recipient} | FROM: ${fromAddress}`);
-    const info = await dispatchEmail(mailOptions, recipient);
+    const useMailjet = process.env.MAILJET_API_KEY && process.env.MAILJET_SECRET_KEY;
+    const sender = useMailjet ? process.env.MAILJET_SENDER_EMAIL : fromAddress;
+    console.info(`[Email] Dispatching verification email -> TO: ${recipient} | FROM: ${sender}`);
+    const info = useMailjet
+      ? await dispatchVerificationWithMailjet({
+        toEmail: recipient,
+        subject: mailOptions.subject,
+        html: mailOptions.html
+      })
+      : await dispatchEmail(mailOptions, recipient);
     console.info(`[Email Success] Verification email successfully sent to ${recipient}. MessageId: ${info.messageId}`);
     return info;
   } catch (error) {

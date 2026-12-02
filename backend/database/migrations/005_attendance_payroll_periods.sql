@@ -4,7 +4,7 @@ ALTER TABLE payroll_config
 ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
 
-CREATE TABLE attendance_logs (
+CREATE TABLE IF NOT EXISTS attendance_logs (
   id BIGSERIAL PRIMARY KEY,
   staff_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   work_date DATE NOT NULL,

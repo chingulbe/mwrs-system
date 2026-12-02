@@ -1,4 +1,4 @@
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   full_name VARCHAR(160) NOT NULL,
   email VARCHAR(254) NOT NULL UNIQUE,
@@ -12,7 +12,7 @@ CREATE TABLE users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE addresses (
+CREATE TABLE IF NOT EXISTS addresses (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   label VARCHAR(40) NOT NULL CHECK (label IN ('Home', 'Office')),
@@ -23,7 +23,7 @@ CREATE TABLE addresses (
 );
 CREATE UNIQUE INDEX addresses_one_default_per_user ON addresses(user_id) WHERE is_default;
 
-CREATE TABLE products (
+CREATE TABLE IF NOT EXISTS products (
   id BIGSERIAL PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,
   pickup_price NUMERIC(10,2) NOT NULL CHECK (pickup_price >= 0),
@@ -33,7 +33,7 @@ CREATE TABLE products (
   is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
   id BIGSERIAL PRIMARY KEY,
   order_code VARCHAR(32) NOT NULL UNIQUE,
   customer_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
@@ -55,7 +55,7 @@ CREATE INDEX orders_customer_created_idx ON orders(customer_id, created_at DESC)
 CREATE INDEX orders_queue_idx ON orders(status, created_at) WHERE status IN ('Pending', 'Preparing');
 CREATE INDEX orders_rider_active_idx ON orders(rider_id, status) WHERE rider_id IS NOT NULL;
 
-CREATE TABLE tank_status (
+CREATE TABLE IF NOT EXISTS tank_status (
   id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   tank_capacity NUMERIC(8,2) NOT NULL DEFAULT 60 CHECK (tank_capacity > 0),
   current_level NUMERIC(8,2) NOT NULL DEFAULT 60 CHECK (current_level >= 0 AND current_level <= tank_capacity),
@@ -66,7 +66,7 @@ CREATE TABLE tank_status (
 );
 INSERT INTO tank_status (id) VALUES (1);
 
-CREATE TABLE tank_logs (
+CREATE TABLE IF NOT EXISTS tank_logs (
   id BIGSERIAL PRIMARY KEY,
   event_type VARCHAR(16) NOT NULL CHECK (event_type IN ('production', 'refill', 'adjustment')),
   gallons NUMERIC(10,2) NOT NULL CHECK (gallons >= 0),
@@ -76,7 +76,7 @@ CREATE TABLE tank_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE inventory (
+CREATE TABLE IF NOT EXISTS inventory (
   id BIGSERIAL PRIMARY KEY,
   item_code VARCHAR(24) NOT NULL UNIQUE CHECK (item_code IN ('caps', 'seals', 'covers', 'Slim', 'Round')),
   item_name VARCHAR(100) NOT NULL,
@@ -90,7 +90,7 @@ INSERT INTO inventory (item_code, item_name, quantity, min_stock, max_stock) VAL
   ('covers', 'Gallon covers', 150, 5, 250), ('Slim', 'Slim gallons', 50, 5, 100),
   ('Round', 'Round gallons', 50, 5, 100);
 
-CREATE TABLE borrowed_containers (
+CREATE TABLE IF NOT EXISTS borrowed_containers (
   id BIGSERIAL PRIMARY KEY,
   customer_name VARCHAR(160) NOT NULL,
   customer_phone VARCHAR(32),
@@ -101,7 +101,7 @@ CREATE TABLE borrowed_containers (
   date_returned TIMESTAMPTZ
 );
 
-CREATE TABLE expenses (
+CREATE TABLE IF NOT EXISTS expenses (
   id BIGSERIAL PRIMARY KEY,
   category VARCHAR(24) NOT NULL CHECK (category IN ('Maintenance', 'Filters', 'Utilities', 'Lab tests', 'Supplies', 'Other')),
   description TEXT NOT NULL,
@@ -111,7 +111,7 @@ CREATE TABLE expenses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE payroll_config (
+CREATE TABLE IF NOT EXISTS payroll_config (
   id BIGSERIAL PRIMARY KEY,
   staff_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
   daily_wage NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (daily_wage >= 0),
@@ -120,7 +120,7 @@ CREATE TABLE payroll_config (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE lab_tests (
+CREATE TABLE IF NOT EXISTS lab_tests (
   id BIGSERIAL PRIMARY KEY,
   test_date DATE NOT NULL,
   next_due_date DATE,
@@ -129,7 +129,7 @@ CREATE TABLE lab_tests (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE password_reset_codes (
+CREATE TABLE IF NOT EXISTS password_reset_codes (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   code_hash TEXT NOT NULL,

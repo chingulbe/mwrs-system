@@ -8,7 +8,7 @@ Requires Node.js 20+. PostgreSQL 14+ is optional; without a reachable database t
 
 1. From this directory, install dependencies with `npm install`.
 2. Copy `.env.example` to `.env` when using PostgreSQL; set `DATABASE_URL` and a cryptographically random `JWT_SECRET` of at least 32 characters. Both have development fallbacks, so these variables are optional for local use.
-3. To use PostgreSQL, create an empty database and apply the schema (including the persisted station open/closed setting) with `npm run migrate`. If the database is absent or unreachable, startup selects the JSON store automatically.
+3. To use PostgreSQL, create an empty database and set `DATABASE_URL`; startup applies all pending migrations, including the persisted station open/closed setting, before accepting requests. You can also apply migrations manually with `npm run migrate`. If the database is absent or unreachable, startup selects the JSON store automatically.
 4. Create the first administrator using `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, and `BOOTSTRAP_ADMIN_PASSWORD` environment variables, then run `npm run admin:create`. The password must be at least 12 characters. The command refuses to create a second initial admin.
 5. Configure SMTP variables in `.env` for Gmail ownership verification and password resets. In development without SMTP, OTPs are printed to the API process log. In production, SMTP must be configured.
 6. Run `npm run dev`; the frontend is served from `http://localhost:3000` in non-production mode, and the API is under `/api`.

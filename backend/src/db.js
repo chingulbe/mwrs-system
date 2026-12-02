@@ -1,6 +1,7 @@
 import pg from "pg";
 import { config } from "./config.js";
 import { initializeJsonStore } from "./jsonStore.js";
+import { runMigrations } from "./services/migrations.js";
 
 const { Pool } = pg;
 export const pool = new Pool({ connectionString: config.databaseUrl });
@@ -24,11 +25,13 @@ export async function initializeStorage() {
   }
   try {
     await pool.query("SELECT 1");
-    storageMode = "postgres";
-    console.info("Using PostgreSQL storage.");
   } catch (error) {
     await activateJsonFallback(error);
+    return;
   }
+  await runMigrations(pool);
+  storageMode = "postgres";
+  console.info("Using PostgreSQL storage.");
 }
 
 export async function withTransaction(callback) {
